@@ -1,6 +1,6 @@
 name: translit_search
 description: Search names and logins across Cyrillic and Latin spellings and the wrong keyboard layout, with match ranges for highlighting.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/flex1ord/translit_search
 topics:
   - search
