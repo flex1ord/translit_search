@@ -52,15 +52,22 @@ final class SearchKey {
   /// Normalizes [text].
   factory SearchKey(String text) {
     final units = fold(transliterate(text));
+    final key = units.key;
+    final wordStarts = <int>[
+      for (var i = 1; i < key.length; i++)
+        if (!isWordChar(key.codeUnitAt(i - 1)) && isWordChar(key.codeUnitAt(i)))
+          i,
+    ];
     return SearchKey._(
       text,
-      units.key,
+      key,
       Int32List.fromList(units.starts),
       Int32List.fromList(units.ends),
+      Int32List.fromList(wordStarts),
     );
   }
 
-  SearchKey._(this.text, this._key, this._starts, this._ends);
+  SearchKey._(this.text, this._key, this._starts, this._ends, this._wordStarts);
 
   /// The original text.
   final String text;
@@ -68,20 +75,18 @@ final class SearchKey {
   final String _key;
   final Int32List _starts;
   final Int32List _ends;
+  final Int32List _wordStarts;
 
   TranslitMatch? _find(String query) {
-    if (_key.startsWith(query)) {
-      return _match(MatchKind.prefix, 0, query.length);
-    }
-    for (var i = 1; i <= _key.length - query.length; i++) {
-      if (!isWordChar(_key.codeUnitAt(i - 1)) &&
-          isWordChar(_key.codeUnitAt(i)) &&
-          _key.startsWith(query, i)) {
+    final first = _key.indexOf(query);
+    if (first < 0) return null;
+    if (first == 0) return _match(MatchKind.prefix, 0, query.length);
+    for (final i in _wordStarts) {
+      if (i >= first && _key.startsWith(query, i)) {
         return _match(MatchKind.wordPrefix, i, query.length);
       }
     }
-    final i = _key.indexOf(query);
-    return i < 0 ? null : _match(MatchKind.substring, i, query.length);
+    return _match(MatchKind.substring, first, query.length);
   }
 
   TranslitMatch _match(MatchKind kind, int i, int length) =>

@@ -56,6 +56,11 @@ const _rules = [
   ('j', 'i'),
 ];
 
+final _ruleFirst = List<bool>.generate(
+  0x80,
+  (c) => _rules.any((r) => r.$1.codeUnitAt(0) == c),
+);
+
 const _i = 0x69;
 
 /// Normalized code units, each with the range of the source text it came from.
@@ -79,7 +84,7 @@ Units transliterate(String text) {
   final out = Units();
   for (var i = 0; i < text.length; i++) {
     final c = lowerCase(text.codeUnitAt(i));
-    final latin = _cyrillicCodes[c];
+    final latin = c < 0x400 ? null : _cyrillicCodes[c];
     if (latin == null) {
       out.add(c, i, i + 1);
     } else {
@@ -154,6 +159,8 @@ void _emit(Units out, int code, int start, int end) {
 }
 
 (String, String)? _ruleAt(List<int> codes, int i) {
+  final c = codes[i];
+  if (c >= 0x80 || !_ruleFirst[c]) return null;
   for (final rule in _rules) {
     if (_hasAt(codes, i, rule.$1)) return rule;
   }
