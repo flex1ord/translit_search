@@ -1,5 +1,8 @@
 # translit_search
 
+[![pub package](https://img.shields.io/pub/v/translit_search.svg)](https://pub.dev/packages/translit_search)
+[![ci](https://github.com/flex1ord/translit_search/actions/workflows/ci.yml/badge.svg)](https://github.com/flex1ord/translit_search/actions/workflows/ci.yml)
+
 Search for contact lists and pickers where names are written in Cyrillic and logins in Latin.
 
 - «Михаил» finds `mikhail` and `mihail`, `tsvetkov` finds «Цветков», `xenia` finds «Ксения», and the other way round.
@@ -42,6 +45,18 @@ The query and the text are reduced to a lowercase Latin key. Cyrillic is transli
 «Юлия», `yulia`, `julia` and `iuliia` all become `iulia`. If the query ends in the middle of a digraph (`mik`, `t`, `shc`), the completed spelling is tried as well. With `fixLayout` (on by default), the query retyped in the other layout is tried too.
 
 Transliteration packages such as [iuliia](https://pub.dev/packages/iuliia) convert text to one standard, which is not enough for search: `mikhail` and `mihail` are both common, and both have to meet «Михаил».
+
+## Performance
+
+10,000 contacts with a name and a login (20,000 keys), AOT-compiled, on a 1.8 GHz Xeon E5-2630L v4 VM:
+
+| | ms |
+|---|---|
+| Build all `SearchKey`s | 167 |
+| One keystroke: normalize the query, match, sort | 11.5–12.5 |
+| Plain `toLowerCase().contains`, for comparison | 4 |
+
+A query is checked in a few variants (as typed, with a completed digraph, in the other layout), so a keystroke costs about three plain `contains`. For lists this size, build the keys once, off the UI isolate. Run it yourself: `dart run benchmark/search_benchmark.dart`.
 
 ## Limitations
 
